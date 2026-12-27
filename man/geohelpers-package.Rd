@@ -31,11 +31,11 @@ Functions with \code{...} pass it to \code{\link[terra:writeRaster]{terra::write
 }
 
 \author{
-\strong{Maintainer}: PLACEHOLDER-FIRST PLACEHOLDER-LAST \email{placeholder@example.com}
+\strong{Maintainer}: Dzhaner Emin \email{placeholder@example.com}
 
 Authors:
 \itemize{
-  \item PLACEHOLDER-FIRST PLACEHOLDER-LAST \email{placeholder@example.com}
+  \item Dzhaner Emin \email{placeholder@example.com}
 }
 
 }

@@ -2,7 +2,7 @@ Package: geohelpers
 Title: Helper Functions for Raster, Vector and Time Series Analysis
 Version: 0.1.0
 Authors@R: 
-    person("PLACEHOLDER-FIRST", "PLACEHOLDER-LAST", , "placeholder@example.com", role = c("aut", "cre"))
+    person("Dzhaner", "Emin", , "placeholder@example.com", role = c("aut", "cre"))
 Description: A small collection of helper functions for remote sensing and
     spatial analysis. It covers file names and paths, spectral indices, raster
     masks and reclassification, change vector analysis, breakpoints and

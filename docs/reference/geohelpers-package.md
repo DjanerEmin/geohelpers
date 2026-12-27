@@ -29,9 +29,9 @@ Give at least `filename` to write the result, for example
 
 ## Author
 
-**Maintainer**: PLACEHOLDER-FIRST PLACEHOLDER-LAST
+**Maintainer**: Dzhaner Emin
 <placeholder@example.com>
 
 Authors:
 
-- PLACEHOLDER-FIRST PLACEHOLDER-LAST <placeholder@example.com>
+- Dzhaner Emin <placeholder@example.com>
