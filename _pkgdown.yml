@@ -1,0 +1,112 @@
+template:
+  bootstrap: 5
+  bslib:
+    primary: "#0A7575"
+    link-color: "#0A7575"
+
+navbar:
+  structure:
+    left: [intro, reference, articles, news]
+    right: [search]
+
+figures:
+  dpi: 96
+  fig.width: 7
+
+articles:
+- title: Files and images
+  navbar: Files and images
+  contents:
+  - files-and-dates
+  - indices-and-masks
+  - classification
+- title: Change over time
+  navbar: Change over time
+  contents:
+  - change-detection
+  - time-series
+- title: Spatial analysis
+  navbar: Spatial analysis
+  contents:
+  - multi-criteria
+  - profiles
+  - vectors
+
+reference:
+- title: Files and dates
+  desc: Find files, read dates and tiles from their names, build new names.
+  contents:
+  - path_find
+  - path_create
+  - path_decompose
+  - path_extract
+  - path_insert
+  - path_date
+  - path_tile
+  - path_s2
+  - closest_date
+- title: Spectral indices
+  contents:
+  - bandnames
+  - r_vi
+  - r_dark_subtract
+- title: Masks and classes
+  desc: Turn values into classes and clean up the result.
+  contents:
+  - r_harden
+  - r_reclassify_threshold
+  - r_mask
+  - r_smooth_modal
+- title: Raster tools
+  contents:
+  - r_crop
+  - r_extract
+  - r_vectorize
+  - r_hasdata_cell
+- title: Classification and accuracy
+  contents:
+  - r_sample_training
+  - r_predict
+  - accuracy_assessment
+- title: Change detection
+  desc: Compare images of two or three dates.
+  contents:
+  - r_change
+  - r_residuals
+  - r_cva
+  - plot_cva
+  - otsu
+  - r_change_reliability
+- title: Time series
+  contents:
+  - fit_harmonic
+  - r_harmonic
+  - fit_breakpoints
+  - r_anomaly
+- title: Multi-criteria evaluation
+  contents:
+  - fuzzy_membership
+  - ahp_weights
+  - r_weighted_sum
+- title: Profiles along lines
+  contents:
+  - st_perpendicular
+  - profile_extract
+  - profile_break
+  - profile_slope
+  - slice_around_max
+- title: Vectors
+  contents:
+  - st_read_clip
+  - st_read_kml
+  - st_square
+  - st_bbox_as_sfc
+  - st_crs_equal
+  - st_remove_duplicates
+  - utm_zone
+- title: Other helpers
+  contents:
+  - majority
+  - percent_of_total
+  - df_split
+  - gg_color_hue

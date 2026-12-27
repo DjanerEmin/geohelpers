@@ -1,0 +1,120 @@
+---
+title: "Files, dates and tiles"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Files, dates and tiles}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4,
+  fig.align = "center"
+)
+has_ggplot <- requireNamespace("ggplot2", quietly = TRUE)
+set.seed(1)
+```
+
+```{r setup}
+library(geohelpers)
+```
+
+Satellite images often carry their tile and date only in the file name. The
+`path_*` functions read them from there and help to build the names of the
+results.
+
+## An example folder
+
+Some empty files in a temporary folder, named like Sentinel-2 products:
+
+```{r}
+folder <- path_create("images", fs::file_temp("example"))
+path_create(c("2020", "2021"), folder)
+
+fs::file_create(fs::path(folder, c(
+  "2020/S2A_T31CDE_20200115T101010_L2A.tif",
+  "2020/S2A_T31CDE_20200704T101010_L2A.tif",
+  "2020/S2A_T33CDE_20200704T101010_L2A.tif",
+  "2021/S2B_T31CDE_20210702T101010_L2A.tif",
+  "2021/readme.txt"
+)))
+```
+
+`path_create()` makes the folders if they do not exist yet and returns their
+paths.
+
+## Find files
+
+`path_find()` searches all subfolders. `path_tifs()` is the shorthand for
+GeoTIFFs, with an optional second filter.
+
+```{r}
+path_find(folder, regexp = "txt$") |> fs::path_file()
+path_tifs(folder, "S2B") |> fs::path_file()
+```
+
+`path_s2()` filters by tile and date. Both dates are included, and the result is
+sorted by date.
+
+```{r}
+path_s2(folder, tile = "31CDE", from = "2020-06-01", to = "2021-12-31") |>
+  fs::path_file()
+```
+
+## Read dates and tiles
+
+```{r}
+files <- path_tifs(folder)
+
+overview <- tibble::tibble(
+  file = as.character(fs::path_file(files)),
+  sensor = path_extract(files, pos = 1),
+  tile = path_tile(files),
+  date = path_date(files)
+)
+overview
+```
+
+`path_date()` understands several ways to write a date and returns `NA` if there
+is none:
+
+```{r}
+path_date(c("ndvi_2020-01-31.tif", "20200131_ndvi.tif", "dem.tif"))
+path_date("S2A_T31CDE_20200115T101010_L2A.tif", datetime = TRUE)
+```
+
+Which image is the closest to a field visit?
+
+```{r}
+closest_date(overview$date, to = c("2020-08-01", "2021-05-15"))
+```
+
+## Build names for the results
+
+`path_insert()` adds a part to the name. `pos` is the part after which it is
+inserted.
+
+```{r}
+x <- "images/S2A_T31CDE_20200704.tif"
+path_insert(x, "ndvi")
+path_insert(x, "ndvi", pos = 1)
+```
+
+For larger changes, take the path apart and put it together again:
+
+```{r}
+parts <- path_decompose(x)
+parts
+
+parts$dir <- "results"
+parts$ext <- "png"
+path_compose(parts)
+```
+
+```{r, include = FALSE}
+fs::dir_delete(fs::path_dir(folder))
+```

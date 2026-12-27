@@ -1,0 +1,8 @@
+^LICENSE\.md$
+^\.Rproj\.user$
+^.*\.Rproj$
+^doc$
+^Meta$
+^_pkgdown\.yml$
+^docs$
+^pkgdown$

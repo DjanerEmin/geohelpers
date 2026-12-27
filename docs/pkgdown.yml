@@ -1,0 +1,14 @@
+pandoc: '3.10'
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  change-detection: change-detection.html
+  classification: classification.html
+  files-and-dates: files-and-dates.html
+  geohelpers: geohelpers.html
+  indices-and-masks: indices-and-masks.html
+  multi-criteria: multi-criteria.html
+  profiles: profiles.html
+  time-series: time-series.html
+  vectors: vectors.html
+last_built: 2026-12-26T18:19Z

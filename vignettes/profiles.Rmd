@@ -1,0 +1,130 @@
+---
+title: "Profiles along lines"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Profiles along lines}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4,
+  fig.align = "center"
+)
+has_ggplot <- requireNamespace("ggplot2", quietly = TRUE)
+set.seed(1)
+```
+
+```{r setup}
+library(geohelpers)
+```
+
+Cross sections at a right angle to a line, for example to find the upper edge of
+a river bank and to measure how steep it is.
+
+## A simulated valley
+
+The river bed is 3 m wide on each side of the centre line. Then the bank rises by
+10 m over a distance of 20 m. The upper edge is therefore 23 m from the river.
+
+```{r}
+river <- sf::st_sfc(
+  sf::st_linestring(rbind(c(60, 0), c(75, 80), c(60, 160), c(80, 240))),
+  crs = 32632
+)
+dem <- terra::rast(
+  nrows = 300, ncols = 160, xmin = -10, xmax = 150, ymin = -30, ymax = 270,
+  crs = "EPSG:32632"
+) |>
+  terra::distance(terra::vect(river)) |>
+  terra::app(\(d) approx(c(0, 3, 23, 200), c(0, 0, 10, 12), xout = d)$y)
+
+dem <- dem + terra::init(dem, \(n) rnorm(n, sd = 0.05))
+names(dem) <- "z"
+```
+
+## Draw the profiles
+
+`st_perpendicular()` draws a profile to each side at the end of every segment.
+`segmentize` adds more vertices first.
+
+```{r, fig.height = 6}
+profiles <- st_perpendicular(river, d = 45, segmentize = 30)
+head(profiles, 3)
+
+terra::plot(dem, col = hcl.colors(50, "Greens 3", rev = TRUE), axes = FALSE)
+plot(river, add = TRUE, col = "#4E6E8E", lwd = 3)
+plot(sf::st_geometry(profiles), add = TRUE, col = "#C95C35")
+```
+
+Left and right are seen in the direction of the line.
+
+## Heights along the profiles
+
+`profile_extract()` samples the raster, by default once per cell size.
+
+```{r}
+heights <- profile_extract(dem, profiles)
+head(heights, 3)
+```
+
+## Edge and slope
+
+`profile_break()` looks for the strongest curvature, `profile_slope()` gives the
+average slope between the start and a distance.
+
+```{r}
+result <-
+  split(heights, heights$profile) |>
+  purrr::map(\(p) {
+    tibble::tibble(
+      profile = p$profile[1],
+      side = p$side[1],
+      top = profile_break(p$z, p$distance),
+      foot = profile_break(p$z, p$distance, type = "concave"),
+      slope = profile_slope(p$z, p$distance, to = 23)
+    )
+  }) |>
+  purrr::list_rbind()
+
+summary(result[c("top", "foot", "slope")])
+```
+
+One profile with both points:
+
+```{r, eval = has_ggplot}
+library(ggplot2)
+
+p <- heights[heights$profile == 3, ]
+edges <- data.frame(
+  distance = c(result$foot[3], result$top[3]),
+  label = c("foot", "top")
+)
+edges$z <- approx(p$distance, p$z, edges$distance)$y
+
+ggplot(p, aes(distance, z)) +
+  geom_line(colour = "#0A7575", linewidth = 0.8) +
+  geom_point(data = edges, colour = "#C95C35", size = 3) +
+  geom_text(data = edges, aes(label = label), colour = "grey30", vjust = -1.2) +
+  scale_y_continuous(limits = c(NA, 12)) +
+  labs(x = "distance from the river (m)", y = "height (m)") +
+  theme_minimal() +
+  theme(panel.grid.minor = element_blank())
+```
+
+The spline smooths the corners, so the result can be off by a metre or two. A
+higher `df` follows the heights more closely, but also the noise.
+
+## Rows around a maximum
+
+`slice_around_max()` keeps the rows close to the highest value of a column, for
+example to look at the surroundings of the steepest place.
+
+```{r}
+p$rise <- c(NA, diff(p$z))
+slice_around_max(p[c("distance", "z", "rise")], "rise", n = 1)
+```

@@ -1,0 +1,164 @@
+---
+title: "Spectral indices and masks"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Spectral indices and masks}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4,
+  fig.align = "center"
+)
+has_ggplot <- requireNamespace("ggplot2", quietly = TRUE)
+set.seed(1)
+```
+
+```{r setup}
+library(geohelpers)
+```
+
+From an image to a clean forest mask: calculate an index, find a threshold,
+remove the noise and turn the result into polygons.
+
+## A simulated image
+
+A smooth random surface decides where the forest is. The bands follow from it,
+with some noise.
+
+```{r}
+grid <- terra::rast(
+  nrows = 80, ncols = 80, xmin = 0, xmax = 800, ymin = 0, ymax = 800,
+  crs = "EPSG:32632"
+)
+noise <- function(sd) terra::init(grid, \(n) rnorm(n, sd = sd))
+
+# two passes of the filter give smooth shapes
+surface <-
+  noise(1) |>
+  terra::focal(w = 15, fun = "mean", na.rm = TRUE) |>
+  terra::focal(w = 15, fun = "mean", na.rm = TRUE)
+forest <- surface > 0
+
+image <- c(
+  blue = 0.05 - 0.02 * forest + noise(0.004),
+  green = 0.08 - 0.03 * forest + noise(0.005),
+  red = 0.10 - 0.06 * forest + noise(0.015),
+  nir = 0.25 + 0.15 * forest + noise(0.06),
+  swir1 = 0.25 - 0.12 * forest + noise(0.02),
+  swir2 = 0.18 - 0.11 * forest + noise(0.02)
+)
+```
+
+## Indices
+
+Without arguments, `r_vi()` lists the available indices. The formulas are in
+`?r_vi`.
+
+```{r}
+r_vi()
+```
+
+The bands are found by the layer names. For Sentinel-2 stacks with 10 bands, set
+them with `names(r) <- bandnames("s2")`. If the layers have other names, use
+`bands = c(red = 3, nir = 7)`.
+
+```{r, fig.height = 2.6}
+vi <- r_vi(image, c("NDVI", "NDMI", "NBR"))
+terra::plot(
+  vi, col = hcl.colors(50, "Greens 3", rev = TRUE), axes = FALSE, nc = 3,
+  mar = c(1, 1, 2, 4)
+)
+```
+
+`r_dark_subtract()` is a simple correction for haze. It subtracts the darkest
+value of each band. If you work on a small crop, calculate the minimum on the
+full scene and pass it on as `dark`.
+
+```{r}
+image |>
+  r_dark_subtract() |>
+  terra::global("min") |>
+  round(3)
+```
+
+## From an index to a mask
+
+`otsu()` finds the value which separates two groups best, and `r_harden()`
+applies it.
+
+```{r}
+threshold <- otsu(vi$NDVI)
+threshold
+
+mask <- r_harden(vi$NDVI, threshold, above = TRUE)
+```
+
+The raw mask has single cells and small holes. `r_mask_patches()` removes patches
+with fewer cells than `patch_size`, `r_mask_fill()` closes holes with up to
+`hole_size` cells.
+
+```{r}
+clean <-
+  mask |>
+  r_mask_patches(patch_size = 20) |>
+  r_mask_fill(hole_size = 20)
+
+steps <- c(mask, clean)
+names(steps) <- c("raw mask", "clean mask")
+terra::plot(steps, col = "#0A7575", legend = FALSE, axes = FALSE)
+```
+
+How many cells agree with the simulated forest?
+
+```{r}
+agreement <- function(m) {
+  terra::global(!is.na(m) == (forest == 1), "mean")[[1]]
+}
+round(c(raw = agreement(mask), clean = agreement(clean)), 3)
+```
+
+Choose the sizes with care: real patches and gaps below them are lost as well.
+
+`r_mask_invert()` gives the area outside of the mask.
+
+## Several classes
+
+`r_reclassify_threshold()` needs only the thresholds and the new values, not a
+full matrix. `r_reclassify_quantile()` makes classes of the same size.
+
+```{r}
+classes <- r_reclassify_threshold(vi$NDVI, c(0.5, 0.7), becomes = 1:3)
+terra::freq(classes)[, c("value", "count")]
+
+terra::freq(r_reclassify_quantile(vi$NDVI, n = 4))[, c("value", "count")]
+```
+
+`r_smooth_modal()` smooths a map with classes. Each cell gets the most frequent
+class around it.
+
+```{r, fig.height = 3.2}
+smooth <- r_smooth_modal(classes, window = c(5, 3))
+
+steps <- c(classes, smooth)
+names(steps) <- c("classes", "smoothed")
+terra::plot(
+  steps, type = "classes", col = hcl.colors(4, "Greens 3", rev = TRUE)[2:4],
+  levels = c("low", "medium", "high"), axes = FALSE, mar = c(1, 1, 2, 6)
+)
+```
+
+The class in the middle only consists of scattered cells here, so it disappears.
+
+## Polygons
+
+```{r}
+stands <- r_vectorize(clean)
+stands$area_ha <- round(as.numeric(sf::st_area(stands)) / 10000, 2)
+stands[order(-stands$area_ha), ] |> head(3)
+```

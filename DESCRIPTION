@@ -1,0 +1,33 @@
+Package: geohelpers
+Title: Helper Functions for Raster, Vector and Time Series Analysis
+Version: 0.1.0
+Authors@R: 
+    person("PLACEHOLDER-FIRST", "PLACEHOLDER-LAST", , "placeholder@example.com", role = c("aut", "cre"))
+Description: A small collection of helper functions for remote sensing and
+    spatial analysis. It covers file names and paths, spectral indices, raster
+    masks and reclassification, change vector analysis, breakpoints and
+    harmonic regression for image time series, multi-criteria evaluation,
+    profiles perpendicular to a line, and accuracy assessment. Rasters are
+    handled with 'terra' and vectors with 'sf'.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: 
+    R (>= 4.1.0)
+Imports: 
+    fs,
+    purrr,
+    sf,
+    stringr,
+    terra,
+    tibble
+Suggests: 
+    ggplot2,
+    knitr,
+    rmarkdown,
+    rpart,
+    segmented,
+    testthat (>= 3.0.0)
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.1

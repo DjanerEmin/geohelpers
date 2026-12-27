@@ -1,0 +1,75 @@
+---
+title: "Get started with geohelpers"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Get started with geohelpers}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4,
+  fig.align = "center"
+)
+has_ggplot <- requireNamespace("ggplot2", quietly = TRUE)
+set.seed(1)
+```
+
+```{r setup}
+library(geohelpers)
+```
+
+geohelpers is a collection of helper functions for remote sensing and spatial
+analysis, built on terra and sf. The function names start with what they work
+on:
+
+| Prefix | Works on | More in |
+|---|---|---|
+| `path_*` | file names and folders | `vignette("files-and-dates")` |
+| `r_*` | rasters | `vignette("indices-and-masks")`, `vignette("change-detection")`, `vignette("time-series")`, `vignette("classification")` |
+| `st_*` | vectors | `vignette("vectors")` |
+| `profile_*` | profiles along lines | `vignette("profiles")` |
+| `fuzzy_*`, `ahp_*` | scores and weights | `vignette("multi-criteria")` |
+
+## A short example
+
+An image with a red and a near infrared band. The right half is covered with
+vegetation, the left half is bare soil. All data in the vignettes is simulated.
+
+```{r}
+red <- matrix(rep(c(0.20, 0.04), each = 200), 20)
+nir <- matrix(rep(c(0.25, 0.40), each = 200), 20)
+image <- c(terra::rast(red), terra::rast(nir))
+terra::crs(image) <- "EPSG:32632"
+names(image) <- c("red", "nir")
+```
+
+Most functions take a raster first and return a raster, so they fit into a pipe.
+From the image to polygons of the vegetation:
+
+```{r}
+image |>
+  r_vi("NDVI") |>
+  r_harden(threshold = 0.5, above = TRUE) |>
+  r_vectorize()
+```
+
+## Conventions
+
+**Input.** Raster functions take a `SpatRaster`, a file name, or an old `Raster*`
+object. Arguments for an area (`aoi`) take an sf object or a file name and are
+transformed to the right CRS.
+
+**Writing to disk.** Functions with `...` pass it to `terra::writeRaster()`:
+
+```{r, eval = FALSE}
+r_vi(image, "NDVI", filename = "ndvi.tif", overwrite = TRUE)
+```
+
+**Masks.** Cells with a value are "in", `NA` cells are "out".
+
+**Paths.** No function has a default data folder. You always give the path.
